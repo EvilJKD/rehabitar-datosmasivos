@@ -327,7 +327,19 @@ class TestExtraccionHTTP(unittest.TestCase):
         sesion = _SesionFalsa()
         with patch.object(etl_bdns, "BDNS_MAX_DETALLES", 1):
             etl_bdns.fetch_bdns_convocatorias_api(["La Hiruela"], force_refresh=True, sesion=sesion)
-        self.assertEqual(sesion.detalles_pedidos(), ["D"])
+        # Con un hueco solo, gana la regional más reciente (A): aplica a todos los municipios
+        self.assertEqual(sesion.detalles_pedidos(), ["A"])
+
+    def test_repartir_tope_no_deja_que_las_locales_lo_agoten(self):
+        # Caso real de la demo: 200 ayudas locales del Ayuntamiento de Madrid llenaban todo el tope
+        locales = [{"numeroConvocatoria": f"L{i}", "nivel1": "LOCAL"} for i in range(200)]
+        regionales = [{"numeroConvocatoria": f"R{i}", "nivel1": "ESTADO"} for i in range(30)]
+        elegidas = etl_bdns.repartir_tope(locales + regionales, 40)
+        self.assertEqual(len(elegidas), 40)
+        self.assertEqual(sum(1 for r in elegidas if r["nivel1"] == "ESTADO"), 20)
+        # Si hay pocas regionales, el sitio sobrante lo usan las locales (y viceversa)
+        self.assertEqual(len(etl_bdns.repartir_tope(locales + regionales[:5], 40)), 40)
+        self.assertEqual(len(etl_bdns.repartir_tope(locales[:3] + regionales, 40)), 33)
 
     def test_copia_reciente_evita_llamar_a_la_api(self):
         etl_bdns.fetch_bdns_convocatorias_api(["La Hiruela"], force_refresh=True, sesion=_SesionFalsa())

@@ -466,6 +466,22 @@ def buscar_convocatorias(sesion: requests.Session, fecha_desde: date) -> list[di
     return list(vistos.values())
 
 
+def repartir_tope(relevantes: list[dict], tope: int) -> list[dict]:
+    """
+    Elige qué convocatorias se piden en detalle sin superar `tope`, repartiéndolo entre:
+      - LOCALES (de nuestros ayuntamientos): como mucho la mitad del tope, salvo que sobre sitio.
+      - REGIONALES (Comunidad de Madrid / Estado): el resto.
+    Así un municipio con muchas ayudas propias no agota el tope y deja sin descargar las
+    autonómicas/estatales, que son las que aplican a todos los pueblos. Dentro de cada grupo se
+    mantiene el orden de la API (más recientes primero).
+    """
+    locales = [r for r in relevantes if normalizar_texto(r.get("nivel1")) == "LOCAL"]
+    regionales = [r for r in relevantes if normalizar_texto(r.get("nivel1")) != "LOCAL"]
+    n_locales = min(len(locales), max(tope // 2, tope - len(regionales)))
+    n_regionales = min(len(regionales), tope - n_locales)
+    return locales[:n_locales] + regionales[:n_regionales]
+
+
 def obtener_detalle(sesion: requests.Session, numero: str) -> dict:
     return _get_json(sesion, BDNS_API_URL, {"numConv": numero, "vpd": "GE"})
 
@@ -537,11 +553,9 @@ def fetch_bdns_convocatorias_api(
         return []
 
     claves = palabras_clave()
-    seleccion = [r for r in resumenes if es_relevante_resumen(r, nombres_norm, claves)]
-    # Las convocatorias locales de nuestros municipios son las más específicas: van primero
-    seleccion.sort(key=lambda r: normalizar_texto(r.get("nivel1")) != "LOCAL")
-    omitidas = max(len(seleccion) - BDNS_MAX_DETALLES, 0)
-    seleccion = seleccion[:BDNS_MAX_DETALLES]
+    relevantes = [r for r in resumenes if es_relevante_resumen(r, nombres_norm, claves)]
+    seleccion = repartir_tope(relevantes, BDNS_MAX_DETALLES)
+    omitidas = len(relevantes) - len(seleccion)
     log(
         f"Búsqueda: {len(resumenes)} convocatorias en regiones {BDNS_REGIONES} desde {fecha_desde:%d/%m/%Y}; "
         f"{len(seleccion)} seleccionadas para detalle"
