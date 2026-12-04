@@ -131,6 +131,24 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return {};
   }
 
+  onMunicipioSynced(updated: Municipio): void {
+    const previous = this.municipios.find((m) => m.codigo_ine === updated.codigo_ine);
+    this.municipios = this.municipios.map((m) =>
+      m.codigo_ine === updated.codigo_ine ? updated : m,
+    );
+    this.kpiData = this.calculateKPIs(this.municipios);
+    if (this.health && previous && !previous.hidratado && updated.hidratado) {
+      this.health = {
+        ...this.health,
+        municipios_hidratados: Math.min(
+          this.health.total_municipios,
+          this.health.municipios_hidratados + 1,
+        ),
+      };
+    }
+    this.cdr.markForCheck();
+  }
+
   private calculateKPIs(municipios: Municipio[]): KPISummary {
     const summary: KPISummary = {
       total_analizados: municipios.length,

@@ -224,7 +224,11 @@
             </h2>
             <p class="text-label-sm text-surface-600 mt-xs">Ordenado por viabilidad</p>
           </div>
-          <app-rango-municipal [municipios]="municipios" />
+          <app-rango-municipal
+            [municipios]="municipios"
+            [pesos]="customWeightsActive ? weights : {}"
+            (municipioSynced)="onMunicipioSynced($event)"
+          />
         </div>
       </div>
     </div>
