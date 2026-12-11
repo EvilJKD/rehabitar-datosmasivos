@@ -1,0 +1,131 @@
+@import 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap';
+@import 'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply scroll-smooth;
+  }
+  body {
+    @apply bg-surface text-on-surface antialiased;
+    font-family:
+      'Inter',
+      system-ui,
+      -apple-system,
+      sans-serif;
+    font-feature-settings:
+      'tnum' 1,
+      'cv05' 1,
+      'zero' 1;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family:
+      'Plus Jakarta Sans',
+      system-ui,
+      -apple-system,
+      sans-serif;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-surface-container-lowest;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-outline-variant rounded-full;
+  }
+}
+
+@layer components {
+  /* Buttons */
+  .btn-primary {
+    @apply px-6 py-3 bg-primary text-white rounded-lg font-semibold hover:bg-primary-container transition;
+  }
+
+  .btn-secondary {
+    @apply px-6 py-3 bg-secondary text-white rounded-lg font-semibold hover:bg-primary-container transition;
+  }
+
+  .btn-outline {
+    @apply px-6 py-3 border-2 border-primary text-primary rounded-lg font-semibold hover:bg-surface-container transition;
+  }
+
+  /* Input Fields */
+  .input-base {
+    @apply px-4 py-2 border-2 border-surface-container rounded-lg font-body-sm placeholder-on-surface-variant focus:outline-none focus:border-primary transition;
+  }
+
+  /* Cards */
+  .card {
+    @apply bg-white rounded-lg shadow-sm border-2 border-surface-container p-md;
+  }
+
+  /* Badges */
+  .badge-verde {
+    @apply inline-flex items-center gap-xs px-sm py-xs bg-green-100 text-green-900 rounded-full font-label-sm font-semibold;
+  }
+
+  .badge-ambar {
+    @apply inline-flex items-center gap-xs px-sm py-xs bg-amber-100 text-amber-900 rounded-full font-label-sm font-semibold;
+  }
+
+  .badge-rojo {
+    @apply inline-flex items-center gap-xs px-sm py-xs bg-error-container text-on-error-container rounded-full font-label-sm font-semibold;
+  }
+
+  .badge-pendiente {
+    @apply inline-flex items-center gap-xs px-sm py-xs bg-surface-container text-on-surface-variant rounded-full font-label-sm font-semibold;
+  }
+
+  /* Tables */
+  .table-base {
+    @apply w-full border-collapse;
+  }
+
+  .table-base thead {
+    @apply bg-surface-container-high border-b-2 border-surface-container;
+  }
+
+  .table-base th {
+    @apply px-4 py-3 text-left font-label-sm font-semibold text-on-surface;
+  }
+
+  .table-base td {
+    @apply px-4 py-3 text-label-sm text-on-surface-variant border-b border-surface-container;
+  }
+
+  .table-base tbody tr:hover {
+    @apply bg-surface-container-low transition;
+  }
+}
+
+@layer utilities {
+  .text-gradient {
+    @apply bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent;
+  }
+
+  .shadow-elevation-sm {
+    @apply shadow-sm;
+  }
+
+  .shadow-elevation-md {
+    @apply shadow-md;
+  }
+
+  .shadow-elevation-lg {
+    @apply shadow-lg;
+  }
+}

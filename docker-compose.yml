@@ -49,7 +49,7 @@ services:
       POSTGRES_PORT: 5432
       DATABASE_URL_SYNC: postgresql://${POSTGRES_USER:-rehabitar}:${POSTGRES_PASSWORD:-rehabitar_pwd}@db:5432/${POSTGRES_DB:-rehabitar_db}
       EXTERNAL_API_TIMEOUT: ${EXTERNAL_API_TIMEOUT:-4}
-      INITIAL_SEED_CODES: ${INITIAL_SEED_CODES:-28070,28027}
+      INITIAL_SEED_CODES: ${INITIAL_SEED_CODES:-28078,28069,28027}
       PYTHONUNBUFFERED: "1"
     depends_on:
       db:
@@ -59,7 +59,7 @@ services:
       - rehabitar_net
 
   # ---------------------------------------------------------------------------
-  # 3. Aplicación Backend FastAPI + Ingesta Bajo Demanda + Frontend (Puerto 8000)
+  # 3. Aplicación Backend FastAPI + Ingesta Bajo Demanda (Puerto 8000)
   # ---------------------------------------------------------------------------
   app:
     build:
@@ -88,6 +88,22 @@ services:
         condition: service_healthy
       etl_runner:
         condition: service_completed_successfully
+    networks:
+      - rehabitar_net
+
+  # ---------------------------------------------------------------------------
+  # 4. Frontend Angular y proxy hacia la API (Puerto 4200)
+  # ---------------------------------------------------------------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: rehabitar_frontend
+    restart: unless-stopped
+    ports:
+      - "4200:80"
+    depends_on:
+      - app
     networks:
       - rehabitar_net
 
