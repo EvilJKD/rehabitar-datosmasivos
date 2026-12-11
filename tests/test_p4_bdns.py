@@ -226,6 +226,39 @@ class TestReglasAsignacion(unittest.TestCase):
         self.assertEqual(f("Convenio con el Ayuntamiento del Molar"), {"EL MOLAR"})
         self.assertEqual(f("Ayudas a los ayuntamientos de la Comunidad de Madrid"), set())  # plural: genérica
         self.assertEqual(f("Caminos rurales municipios de menos de 20.000 hab"), set())
+        # BDNS 874334: sin "de" entre "Ayuntamiento" y el nombre
+        self.assertEqual(f("SUBVENCIÓN NOMINATIVA AYUNTAMIENTO MIRAFLORES DE LA SIERRA 2025"),
+                         {"MIRAFLORES DE LA SIERRA"})
+
+    def test_es_concesion_directa(self):
+        f = etl_bdns.es_concesion_directa
+        self.assertTrue(f("Subvención nominativa Federación Municipios Madrid para funcionamiento 2026"))
+        self.assertTrue(f("CONVENIO MANCOMUNIDAD ESTE GRANDES INFRAESTRUCTURAS LOECHES 2025-2028"))
+        self.assertFalse(f("AYUDAS A PROYECTOS DE DIGITALIZACIÓN DE LA PYME MADRILEÑA - 2026"))
+        self.assertFalse(f("Ayudas en el marco del convenio de colaboración para caminos rurales"))
+
+    def test_concesion_directa_no_se_aplica_a_toda_la_region(self):
+        # Casos reales BDNS 874334, 912365 y 876091 (AUTONOMICA, Comunidad de Madrid)
+        for codigo, descripcion in (
+            ("874334", "SUBVENCIÓN NOMINATIVA AYUNTAMIENTO MIRAFLORES DE LA SIERRA 2025"),
+            ("912365", "Subvención nominativa Federación Municipios Madrid para funcionamiento 2026"),
+            ("876091", "CONVENIO MANCOMUNIDAD ESTE GRANDES INFRAESTRUCTURAS LOECHES 2025-2028"),
+        ):
+            self.catalogo.append(etl_bdns.normalizar_detalle(detalle_sintetico(
+                codigo, descripcion, "AUTONOMICA", "COMUNIDAD DE MADRID")))
+        asignadas = self.asignar("Buitrago del Lozoya", 2000)
+        for codigo in ("874334", "912365", "876091"):
+            self.assertNotIn(codigo, asignadas)
+        self.assertEqual(self.asignar("Miraflores de la Sierra", 6000).get("874334"), "organo_local")
+        self.assertIn("E1", asignadas)  # las ayudas abiertas a todos siguen asignándose
+
+
+class TestPrefiltroConcesionDirecta(unittest.TestCase):
+
+    def test_concesion_directa_regional_no_se_descarga(self):
+        federacion = {"nivel1": "AUTONOMICA", "nivel2": "COMUNIDAD DE MADRID",
+                      "descripcion": "Subvención nominativa Federación Municipios Madrid para funcionamiento 2026"}
+        self.assertFalse(etl_bdns.es_relevante_resumen(federacion, {"MADARCOS"}, []))
 
 
 # =============================================================================

@@ -127,20 +127,36 @@ _FIN_NOMBRE = {"PARA", "POR", "EN", "CON", "A", "Y", "E", "QUE", "SOBRE", "DESTI
 
 
 def municipios_destinatarios(descripcion: Any) -> set[str]:
-    """Extrae los nombres de municipios destinatarios mencionados tras 'Ayuntamiento de' en la descripción."""
+    """
+    Extrae los nombres de municipios destinatarios mencionados tras 'Ayuntamiento de', 'Ayuntamiento del'
+    o 'Ayuntamiento' directamente seguido del nombre (p. ej. 'NOMINATIVA AYUNTAMIENTO MIRAFLORES DE LA SIERRA').
+    """
     palabras = normalizar_texto(descripcion).split()
     encontrados = set()
-    for i in range(len(palabras) - 2):
-        if palabras[i] != "AYUNTAMIENTO" or palabras[i + 1] not in ("DE", "DEL"):
+    for i in range(len(palabras) - 1):
+        if palabras[i] != "AYUNTAMIENTO":
             continue
-        nombre = ["EL"] if palabras[i + 1] == "DEL" else []
-        for palabra in palabras[i + 2:i + 8]:
+        if palabras[i + 1] in ("DE", "DEL"):
+            nombre = ["EL"] if palabras[i + 1] == "DEL" else []
+            inicio = i + 2
+        else:
+            nombre, inicio = [], i + 1
+        for palabra in palabras[inicio:inicio + 6]:
             if palabra in _FIN_NOMBRE or palabra.isdigit():
                 break
             nombre.append(palabra)
         if nombre and nombre != ["EL"]:
             encontrados.add(" ".join(nombre))
     return encontrados
+
+
+def es_concesion_directa(descripcion: Any) -> bool:
+    """
+    Indica si la convocatoria es una concesión directa (subvención nominativa o convenio): tiene un
+    beneficiario ya fijado, no se puede solicitar y por tanto no aplica a todos los municipios.
+    """
+    palabras = normalizar_texto(descripcion).split()
+    return bool({"NOMINATIVA", "NOMINATIVAS"} & set(palabras)) or palabras[:1] == ["CONVENIO"]
 
 
 def _nombre_coincide(nombre_norm: str, destinatarios: set[str]) -> bool:
@@ -231,6 +247,8 @@ def es_relevante_resumen(
     destinatarios = municipios_destinatarios(resumen.get("descripcion"))
     if destinatarios:
         return any(_nombre_coincide(n, destinatarios) for n in nombres_municipios_norm)
+    if es_concesion_directa(resumen.get("descripcion")):
+        return False
     if not claves:
         return True
     descripcion = normalizar_texto(resumen.get("descripcion"))
@@ -317,6 +335,11 @@ def regla_para_municipio(convocatoria: dict, nombre_municipio_norm: str, poblaci
     destinatarios = municipios_destinatarios(convocatoria.get("descripcion"))
     if destinatarios:
         return REGLA_ORGANO_LOCAL if _nombre_coincide(nombre_municipio_norm, destinatarios) else None
+
+    # Concesión directa (nominativa o convenio) con un beneficiario que no es un ayuntamiento
+    # (federación, mancomunidad, asociación...): no se puede solicitar, no aplica a ningún municipio.
+    if es_concesion_directa(convocatoria.get("descripcion")):
+        return None
 
     # R2: umbral de población; requiere el dato de padrón para poder comprobarse.
     umbral = convocatoria.get("poblacion_max_objetivo")
